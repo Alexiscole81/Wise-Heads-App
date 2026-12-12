@@ -316,7 +316,7 @@ $('#installTip').addEventListener('click', async e => { if (e.target.id === 'ins
 let pendingEmail = '';
 const msg = t => { $('#signinMsg').textContent = t; };
 const emailOk = () => { const e = $('#email').value.trim(); if (!/^\S+@\S+\.\S+$/.test(e)) { msg('Enter a valid email address.'); return ''; } return e; };
-const netErr = m => /fetch|network|load failed/i.test(m || '') ? `Can't reach the sign-in service. Check your connection and try again.` : m;
+const netErr = m => /fetch|network|load failed/i.test(m || '') ? `Can't reach the sign-in service. Check your connection and try again.` : /rate limit|too many/i.test(m || '') ? 'We can\'t send any more emails just now. Please try again in an hour, or ask the Wise Heads team to help you sign up.' : m;
 $('#pwForm').addEventListener('submit', async e => {
   e.preventDefault(); const email = emailOk(); if (!email) return; const password = $('#password').value;
   if (!password) return msg('Enter your password, or use "Email me a sign-in link instead".');
@@ -338,6 +338,7 @@ $('#linkBtn').addEventListener('click', async () => {
   const email = emailOk(); if (!email) return;
   msg('Sending…');
   const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin + '/' } });
+  if (error && /rate limit|too many/i.test(error.message || '')) return msg(netErr(error.message));
   if (error) return msg(/fetch|network|load failed/i.test(error.message || '') ? `Can't reach the sign-in service at ${cfg.url}. Check SUPABASE_URL in Vercel: it should look like https://abcdefgh.supabase.co, with nothing after .co. Then redeploy.` : error.message);
   pendingEmail = email; $('#pwForm').classList.add('hide'); $('#codeForm').classList.remove('hide');
   msg(`Check your email at ${email} and tap the sign-in link. If the email shows a code instead, enter it here.`);
