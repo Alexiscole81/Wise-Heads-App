@@ -163,6 +163,15 @@ do $$ begin
   alter publication supabase_realtime add table public.cases;
 exception when duplicate_object then null; end $$;
 
+-- ---------- Table access ----------
+-- New Supabase projects don't expose tables to signed-in users automatically.
+-- These grants let the app reach the tables; the row-level security above still decides which rows.
+grant usage on schema public to authenticated;
+grant select, update on public.profiles to authenticated;
+grant select, insert, update, delete on public.cases to authenticated;
+grant execute on function public.my_role(), public.is_staff(), public.is_admin(), public.admin_team() to authenticated;
+grant select, insert, update, delete on public.profiles, public.cases to service_role;
+
 -- ---------- Photo and video storage ----------
 insert into storage.buckets (id, name, public, file_size_limit)
 values ('case-media', 'case-media', false, 52428800)
