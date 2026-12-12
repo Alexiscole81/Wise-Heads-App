@@ -318,7 +318,7 @@ $('#emailForm').addEventListener('submit', async e => {
   e.preventDefault(); const email = $('#email').value.trim(); if (!/^\S+@\S+\.\S+$/.test(email)) return $('#signinMsg').textContent = 'Enter a valid email address.';
   $('#signinMsg').textContent = 'Sending…';
   const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin + '/' } });
-  if (error) return $('#signinMsg').textContent = error.message;
+  if (error) return $('#signinMsg').textContent = /fetch|network|load failed/i.test(error.message || '') ? `Can't reach the sign-in service at ${cfg.url}. Check SUPABASE_URL in Vercel: it should look like https://abcdefgh.supabase.co, with nothing after .co. Then redeploy.` : error.message;
   pendingEmail = email; $('#emailForm').classList.add('hide'); $('#codeForm').classList.remove('hide'); $('#code').focus();
   $('#signinMsg').textContent = `Check your email at ${email}: tap the sign-in link, or enter the code if the email shows one. It can take a minute to arrive.`;
 });
@@ -456,6 +456,8 @@ async function afterSignIn() {
 (async () => {
   try { cfg = await fetch('/api/config').then(r => r.json()); } catch { cfg = {}; }
   if (!cfg.url || !cfg.anonKey || !window.supabase) { banner('The app isn\'t connected to its database yet. See the setup guide (README).'); route(); return; }
+  cfg.url = String(cfg.url).trim().replace(/^["']|["']$/g, '').replace(/\/(rest|auth)\/v1.*$/, '').replace(/\/+$/, '');
+  if (!/^https:\/\/[^/\s]+$/.test(cfg.url) || /supabase\.com\/dashboard/.test(cfg.url)) banner(`SUPABASE_URL looks wrong (${cfg.url}). Copy the Project URL from Supabase, which looks like https://abcdefgh.supabase.co, into Vercel and redeploy.`);
   // A sign-in link that has expired or been used comes back with an error in the address.
   const linkErr = new URLSearchParams(location.hash.slice(1)).get('error_description') || new URLSearchParams(location.search).get('error_description');
   sb = window.supabase.createClient(cfg.url, cfg.anonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' } });
