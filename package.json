@@ -1,0 +1,18 @@
+{
+  "name": "wise-heads",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Wise Heads: first opinions on home maintenance from retired UK master tradespeople.",
+  "scripts": {
+    "dev": "vercel dev"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "@supabase/supabase-js": "^2.120.0",
+    "stripe": "^23.3.0"
+  }
+}
