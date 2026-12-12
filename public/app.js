@@ -312,24 +312,50 @@ let deferredInstall = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; render(); });
 $('#installTip').addEventListener('click', async e => { if (e.target.id === 'installBtn' && deferredInstall) { deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; render(); } });
 
-/* ---------- Sign in with an emailed code ---------- */
+/* ---------- Sign in: password, emailed link, or emailed code ---------- */
 let pendingEmail = '';
-$('#emailForm').addEventListener('submit', async e => {
-  e.preventDefault(); const email = $('#email').value.trim(); if (!/^\S+@\S+\.\S+$/.test(email)) return $('#signinMsg').textContent = 'Enter a valid email address.';
-  $('#signinMsg').textContent = 'Sending…';
+const msg = t => { $('#signinMsg').textContent = t; };
+const emailOk = () => { const e = $('#email').value.trim(); if (!/^\S+@\S+\.\S+$/.test(e)) { msg('Enter a valid email address.'); return ''; } return e; };
+const netErr = m => /fetch|network|load failed/i.test(m || '') ? `Can't reach the sign-in service. Check your connection and try again.` : m;
+$('#pwForm').addEventListener('submit', async e => {
+  e.preventDefault(); const email = emailOk(); if (!email) return; const password = $('#password').value;
+  if (!password) return msg('Enter your password, or use "Email me a sign-in link instead".');
+  msg('Signing in…');
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  if (!error) return msg('');
+  msg(/confirm/i.test(error.message) ? 'Please confirm your email first: tap the link we sent you, then come back and sign in.' : /invalid/i.test(error.message) ? 'Email or password not recognised. If you haven\'t set a password yet, use the sign-in link, then set one on your Account page.' : netErr(error.message));
+});
+$('#createBtn').addEventListener('click', async () => {
+  const email = emailOk(); if (!email) return; const password = $('#password').value;
+  if (password.length < 8) return msg('Choose a password of at least 8 characters, then tap Create an account.');
+  msg('Creating your account…');
+  const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + '/' } });
+  if (error) return msg(/registered|exists/i.test(error.message) ? 'There\'s already an account with this email. Sign in, or use the sign-in link.' : netErr(error.message));
+  if (data.session) return msg('');
+  msg('Nearly done: we\'ve emailed you a link to confirm your address. Tap it (it may open in Safari), then come back here and sign in with your email and password.');
+});
+$('#linkBtn').addEventListener('click', async () => {
+  const email = emailOk(); if (!email) return;
+  msg('Sending…');
   const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin + '/' } });
-  if (error) return $('#signinMsg').textContent = /fetch|network|load failed/i.test(error.message || '') ? `Can't reach the sign-in service at ${cfg.url}. Check SUPABASE_URL in Vercel: it should look like https://abcdefgh.supabase.co, with nothing after .co. Then redeploy.` : error.message;
-  pendingEmail = email; $('#emailForm').classList.add('hide'); $('#codeForm').classList.remove('hide'); $('#code').focus();
-  $('#signinMsg').textContent = `Check your email at ${email}: tap the sign-in link, or enter the code if the email shows one. It can take a minute to arrive.`;
+  if (error) return msg(/fetch|network|load failed/i.test(error.message || '') ? `Can't reach the sign-in service at ${cfg.url}. Check SUPABASE_URL in Vercel: it should look like https://abcdefgh.supabase.co, with nothing after .co. Then redeploy.` : error.message);
+  pendingEmail = email; $('#pwForm').classList.add('hide'); $('#codeForm').classList.remove('hide');
+  msg(`Check your email at ${email} and tap the sign-in link. If the email shows a code instead, enter it here.`);
 });
 $('#codeForm').addEventListener('submit', async e => {
   e.preventDefault(); const token = $('#code').value.replace(/\s/g, ''); if (!token) return;
-  $('#signinMsg').textContent = 'Checking…';
+  msg('Checking…');
   const { error } = await sb.auth.verifyOtp({ email: pendingEmail, token, type: 'email' });
-  if (error) return $('#signinMsg').textContent = 'That code didn\'t work. Check it, or ask for a new one.';
-  $('#signinMsg').textContent = '';
+  msg(error ? 'That code didn\'t work. Check it, or ask for a new one.' : '');
 });
-$('#backEmail').addEventListener('click', () => { $('#codeForm').classList.add('hide'); $('#emailForm').classList.remove('hide'); $('#signinMsg').textContent = ''; });
+$('#backEmail').addEventListener('click', () => { $('#codeForm').classList.add('hide'); $('#pwForm').classList.remove('hide'); msg(''); });
+$('#passForm').addEventListener('submit', async e => {
+  e.preventDefault(); const p = $('#newPass').value;
+  if (p.length < 8) return toast('Use at least 8 characters.');
+  const { error } = await sb.auth.updateUser({ password: p });
+  if (error) return toast(/weak|short|pwned|leaked/i.test(error.message) ? 'Choose a stronger password.' : 'Couldn\'t save the password. Try again.');
+  $('#newPass').value = ''; toast('Password saved. You can now sign in with your email and password.');
+});
 
 /* ---------- Data ---------- */
 function upsert(c) { const i = cases.findIndex(x => x.id === c.id); if (i >= 0) cases[i] = c; else cases.unshift(c); }

@@ -71,7 +71,7 @@ Do this in Stripe's **test mode** first. The test card number is 4242 4242 4242 
 Until all four are set, the app tells homeowners that the team will be in touch about payment, so you can run concierge tests without card payments.
 
 ### 7. Put it on your phone
-- **iPhone:** open your app's address in **Safari**, tap **Share**, then **Add to Home Screen**.
+- **iPhone:** open your app's address in **Safari**, tap **Share**, then **Add to Home Screen**. A home-screen app on iPhone keeps its own sign-in, and email links always open in Safari, so sign in once in Safari, set a password on the **Account** page, then sign in inside the home-screen app with your email and password.
 - **Android:** open it in **Chrome**, tap the menu, then **Install app**. The app's Account page also shows an Install button on Android.
 
 ## How it works
