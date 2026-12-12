@@ -114,14 +114,15 @@ legend,label.l{font-weight:700;display:block;margin-bottom:8px}
   <div class="card signin">
     <div class="quote" style="margin-top:0">“Before you call a tradesman, ask a veteran.”</div>
     <h1>Sign in to Wise Heads</h1>
-    <p class="small">We'll email you a 6-digit code. No password needed.</p>
+    <p class="small">We'll email you a sign-in link. No password needed.</p>
     <form id="emailForm" novalidate>
       <label class="l" for="email">Email address</label>
       <input id="email" type="email" autocomplete="email" inputmode="email" required>
-      <button class="btn pri" type="submit">Email me a code</button>
+      <button class="btn pri" type="submit">Email me a sign-in link</button>
     </form>
     <form id="codeForm" class="hide" novalidate>
-      <label class="l" for="code">Code from the email</label>
+      <p class="small" style="margin:0">On iPhone, if you've installed the app, the link opens in Safari: you can use the app there, or ask us to switch on sign-in codes.</p>
+      <label class="l" for="code">Code from the email, if it shows one</label>
       <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required>
       <button class="btn pri" type="submit">Sign in</button>
       <button class="btn" type="button" id="backEmail">Use a different email</button>

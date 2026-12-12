@@ -317,10 +317,10 @@ let pendingEmail = '';
 $('#emailForm').addEventListener('submit', async e => {
   e.preventDefault(); const email = $('#email').value.trim(); if (!/^\S+@\S+\.\S+$/.test(email)) return $('#signinMsg').textContent = 'Enter a valid email address.';
   $('#signinMsg').textContent = 'Sending…';
-  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin + '/' } });
   if (error) return $('#signinMsg').textContent = error.message;
   pendingEmail = email; $('#emailForm').classList.add('hide'); $('#codeForm').classList.remove('hide'); $('#code').focus();
-  $('#signinMsg').textContent = `We've sent a code to ${email}. It can take a minute to arrive.`;
+  $('#signinMsg').textContent = `Check your email at ${email}: tap the sign-in link, or enter the code if the email shows one. It can take a minute to arrive.`;
 });
 $('#codeForm').addEventListener('submit', async e => {
   e.preventDefault(); const token = $('#code').value.replace(/\s/g, ''); if (!token) return;
@@ -456,14 +456,16 @@ async function afterSignIn() {
 (async () => {
   try { cfg = await fetch('/api/config').then(r => r.json()); } catch { cfg = {}; }
   if (!cfg.url || !cfg.anonKey || !window.supabase) { banner('The app isn\'t connected to its database yet. See the setup guide (README).'); route(); return; }
-  sb = window.supabase.createClient(cfg.url, cfg.anonKey, { auth: { persistSession: true, autoRefreshToken: true } });
+  // A sign-in link that has expired or been used comes back with an error in the address.
+  const linkErr = new URLSearchParams(location.hash.slice(1)).get('error_description') || new URLSearchParams(location.search).get('error_description');
+  sb = window.supabase.createClient(cfg.url, cfg.anonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' } });
   const { data } = await sb.auth.getSession(); session = data.session;
   sb.auth.onAuthStateChange((ev, s) => {
     const was = session?.user?.id; session = s;
     if (s && s.user.id !== was) { profile = null; afterSignIn(); }
     else if (!s) { me = null; profile = null; role = 'owner'; cases = []; team = []; if (channel) { sb.removeChannel(channel); channel = null; } route(); }
   });
-  if (session) afterSignIn(); else route();
+  if (session) afterSignIn(); else { if (linkErr) { history.replaceState(null, '', location.pathname); $('#signinMsg').textContent = 'That sign-in link has expired or was already used. Ask for a new one.'; } route(); }
 })();
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 })();

@@ -18,7 +18,7 @@ It is a web app that installs on phones: open it in Safari or Chrome and add it 
 
 It runs on four services. All have free or pay-as-you-go plans to start with:
 
-- **Supabase**: database, sign-in with an emailed code, and file storage
+- **Supabase**: database, sign-in by email, and file storage
 - **Vercel**: hosts the app and the server functions on a web address
 - **Anthropic**: the Claude API, which writes the AI briefs and verdict drafts
 - **Stripe**: card payments for the £29 check and £14/month cover (optional at first)
@@ -34,9 +34,9 @@ It runs on four services. All have free or pay-as-you-go plans to start with:
 1. Sign up at supabase.com and create a new project. Choose the **London** region so data stays in the UK.
 2. Open **SQL Editor**, then **New query**. Paste in the whole of `supabase/schema.sql` and click **Run**.
 3. Optional: do the same with `supabase/seed.sql` to add the example cases.
-4. Go to **Authentication > Email Templates**. In the **Magic Link** template and the **Confirm signup** template, add this line so people receive a 6-digit code:
+4. Nothing to do for the sign-in email at first. The app works with Supabase's standard email, which contains a sign-in link. A 6-digit code is better on iPhone, because the link opens in Safari rather than the installed app. To switch to codes later, connect your own email service (see the checklist below), then go to **Authentication > Emails > Templates** and add this line to the **Magic Link** and **Confirm signup** templates:
    `Your Wise Heads code is {{ .Token }}`
-   A code works inside the installed app, whereas an email link would open the browser instead.
+   New free Supabase projects can only edit these templates once your own email service is connected.
 5. Go to **Project Settings > API** (or **API Keys**) and keep this page open. You need the **Project URL**, the **anon** (or publishable) key and the **service_role** (or secret) key.
 
 ### 3. Get a Claude API key (Anthropic)
@@ -50,7 +50,7 @@ Sign up at console.anthropic.com, add billing, and create an API key under **API
 5. Back in Supabase, go to **Authentication > URL Configuration** and set **Site URL** to that address.
 
 ### 5. Make yourself the admin
-1. Open your app's address, sign in with your email and the code, and add your name.
+1. Open your app's address, sign in with your email (tap the link in the email Supabase sends you), and add your name.
 2. In Supabase **SQL Editor**, run this with your own email address:
    ```sql
    update public.profiles set role = 'admin'
