@@ -1,11 +1,11 @@
 // Prepares the AI brief for a case from the homeowner's description and stills from their footage.
 import Anthropic from '@anthropic-ai/sdk';
-import { caller, staff, json, parseJSON, TRADES, SCOPE, model } from './_lib.js';
+import { caller, staff, json, parseJSON, TRADES, SCOPE, model, env } from './_lib.js';
 
 export async function POST(request) {
   const who = await caller(request);
   if (!who) return json(401, { error: 'Please sign in again.' });
-  if (!process.env.ANTHROPIC_API_KEY) return json(503, { error: 'AI is not set up.' });
+  if (!env('ANTHROPIC_API_KEY')) return json(503, { error: 'AI is not set up.' });
   const { caseId, images } = await request.json().catch(() => ({}));
   const { data: c } = await who.db.from('cases').select('*').eq('id', caseId).maybeSingle();
   if (!c) return json(404, { error: 'Case not found.' });
@@ -25,7 +25,7 @@ Return JSON only, with exactly these keys:
 
   let r;
   try {
-    const ai = new Anthropic();
+    const ai = new Anthropic({ apiKey: env('ANTHROPIC_API_KEY') });
     const msg = await ai.messages.create({
       model: model(), max_tokens: 1500,
       messages: [{ role: 'user', content: [...imgs.map(data => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } })), { type: 'text', text: prompt }] }]

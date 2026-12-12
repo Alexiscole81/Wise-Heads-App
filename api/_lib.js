@@ -1,7 +1,14 @@
 // Shared helpers for the server functions. Files starting with _ are not routes.
 import { createClient } from '@supabase/supabase-js';
 
-export const admin = () => createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+// Reads a setting, treating the example values from .env.example as "not set".
+export function env(name) {
+  const v = String(process.env[name] || '').trim().replace(/^["']|["']$/g, '');
+  if (!v || /^your-|your-project\.supabase\.co|\.\.\.$|^price_\.\.\.$/.test(v)) return '';
+  return v;
+}
+
+export const admin = () => createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
 
 export const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 

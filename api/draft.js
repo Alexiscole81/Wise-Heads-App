@@ -1,13 +1,13 @@
 // Drafts the Straight-Up Verdict from the veteran's rough notes. Nothing is saved: the veteran edits and sends it.
 import Anthropic from '@anthropic-ai/sdk';
-import { caller, staff, json, parseJSON, TRADES, SCOPE, model } from './_lib.js';
+import { caller, staff, json, parseJSON, TRADES, SCOPE, model, env } from './_lib.js';
 const ASSESS = ['tradesman', 'simple', 'monitor', 'block', 'visit', 'urgent'];
 
 export async function POST(request) {
   const who = await caller(request);
   if (!who) return json(401, { error: 'Please sign in again.' });
   if (!staff(who)) return json(403, { error: 'Veterans only.' });
-  if (!process.env.ANTHROPIC_API_KEY) return json(503, { error: 'AI is not set up.' });
+  if (!env('ANTHROPIC_API_KEY')) return json(503, { error: 'AI is not set up.' });
   const { caseId, notes } = await request.json().catch(() => ({}));
   const { data: c } = await who.db.from('cases').select('*').eq('id', caseId).maybeSingle();
   if (!c) return json(404, { error: 'Case not found.' });
@@ -24,7 +24,7 @@ Assessment codes: tradesman = needs a tradesman; simple = simple fix the homeown
 Return JSON only: {"assessment":"tradesman|simple|monitor|block|visit|urgent","headline":"one sentence verdict","summary":"2-4 sentences explaining why","scopeWorks":["if a tradesman is needed, 2-4 plain items to ask tradesmen to quote for, else empty"],"nextSteps":["2-4 short actions"],"fairLow":number or null,"fairHigh":number or null,"scope":"Likely yours|Likely the block’s|Shared|Unclear"}
 fairLow and fairHigh are a fair budget for the work in GBP including VAT, or null if no tradesman is needed.`;
   try {
-    const ai = new Anthropic();
+    const ai = new Anthropic({ apiKey: env('ANTHROPIC_API_KEY') });
     const msg = await ai.messages.create({ model: model(), max_tokens: 1000, messages: [{ role: 'user', content: prompt }] });
     const r = parseJSON(msg.content.filter(b => b.type === 'text').map(b => b.text).join(''));
     const n = v => v !== null && v !== '' && isFinite(+v) ? +v : null;

@@ -1,18 +1,18 @@
 // Starts a Stripe Checkout payment: £29 one-off check, or £14/month home cover.
 import Stripe from 'stripe';
-import { caller, json, origin } from './_lib.js';
+import { caller, json, origin, env } from './_lib.js';
 
 export async function POST(request) {
   const who = await caller(request);
   if (!who) return json(401, { error: 'Please sign in again.' });
-  if (!process.env.STRIPE_SECRET_KEY) return json(503, { error: 'Payments are not set up yet.' });
+  if (!env('STRIPE_SECRET_KEY')) return json(503, { error: 'Payments are not set up yet.' });
   const { caseId, kind } = await request.json().catch(() => ({}));
   const { data: c } = await who.db.from('cases').select('id, created_by, paid, plan').eq('id', caseId).maybeSingle();
   if (!c || c.created_by !== who.user.id) return json(404, { error: 'Case not found.' });
   const cover = kind === 'cover' || kind === 'upgrade';
   if (!cover && c.paid) return json(400, { error: 'This case is already paid for.' });
 
-  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+  const stripe = new Stripe(env('STRIPE_SECRET_KEY'));
   const base = origin(request);
   const meta = { case_id: c.id, user_id: who.user.id, kind: cover ? (kind === 'upgrade' ? 'upgrade' : 'cover') : 'check' };
   const session = await stripe.checkout.sessions.create({
